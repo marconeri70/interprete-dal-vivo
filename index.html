@@ -83,6 +83,13 @@ select{width:100%;margin-top:5px;padding:.55em .6em;border:1px solid var(--line)
 .voices .vrow select{margin-top:0;flex:1}
 .voices .vrow .btn{flex:none}
 .voice-info{font-size:.82rem;color:var(--muted);margin-top:6px;min-height:1.4em;overflow-wrap:anywhere}
+.voices .vpick{margin-top:8px}
+.tone{display:flex;gap:8px;align-items:center;margin-top:4px;font-size:.82rem;color:var(--muted);font-weight:700}
+.tone input{flex:1;min-width:0;min-height:44px;accent-color:var(--teal)}
+.tone output{font-family:"IBM Plex Mono",monospace;font-weight:600;min-width:3em;text-align:right}
+.voice-help{margin-top:14px;border-top:1px solid var(--line);padding-top:6px}
+.voice-help summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+.voice-help p{color:var(--muted);font-size:.92rem}
 .talk{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
 .talk button{border:0;border-radius:18px;padding:18px 12px;font-weight:800;font-size:1.02rem;line-height:1.3;
   touch-action:none;user-select:none;-webkit-user-select:none}
@@ -185,9 +192,10 @@ footer{margin-top:26px;color:var(--muted);font-size:.9rem}
       <div class="card flat voices">
         <h3>Voce tradotta: uomo o donna</h3>
         <p class="muted" style="margin:0">Se sei un uomo, lascia «Uomo» per la tua voce: chi ti ascolta sentirà
-        una voce maschile nella sua lingua. Lo stesso vale per l'altra persona. Le voci disponibili dipendono
-        dal telefono o dal computer: se per una lingua non c'è la voce scelta, uso quella presente con un tono
-        più grave o più acuto.</p>
+        una voce maschile nella sua lingua. Lo stesso vale per l'altra persona. Attenzione però: su Android
+        Chrome il browser mostra <strong>una sola voce per lingua</strong> e non dice se è maschile o femminile;
+        quella predefinita del telefono è quasi sempre femminile. Per questo, quando non trovo una vera voce
+        maschile, abbasso molto il tono (e puoi regolarlo tu con il cursore «Tono»).</p>
         <div class="grid2">
           <div>
             <label for="voiceMe">La mia voce tradotta</label>
@@ -198,6 +206,12 @@ footer{margin-top:26px;color:var(--muted);font-size:.9rem}
                 <option value="auto">Automatica</option>
               </select>
               <button class="btn" id="btnTestMe" type="button">▶ Prova</button>
+            </div>
+            <select class="vpick" id="voicePickMe" aria-label="Voce precisa per la mia traduzione"></select>
+            <div class="tone">
+              <label for="pitchMe">Tono grave</label>
+              <input type="range" id="pitchMe" min="0.5" max="1.5" step="0.01" value="0.62">
+              <span>acuto</span><output id="pitchMeVal" for="pitchMe">0,62</output>
             </div>
             <p class="voice-info" id="voiceMeInfo"></p>
           </div>
@@ -211,9 +225,29 @@ footer{margin-top:26px;color:var(--muted);font-size:.9rem}
               </select>
               <button class="btn" id="btnTestOther" type="button">▶ Prova</button>
             </div>
+            <select class="vpick" id="voicePickOther" aria-label="Voce precisa per la traduzione dell'altro"></select>
+            <div class="tone">
+              <label for="pitchOther">Tono grave</label>
+              <input type="range" id="pitchOther" min="0.5" max="1.5" step="0.01" value="1">
+              <span>acuto</span><output id="pitchOtherVal" for="pitchOther">1,00</output>
+            </div>
             <p class="voice-info" id="voiceOtherInfo"></p>
           </div>
         </div>
+        <details class="voice-help">
+          <summary>Perché sul telefono senti solo voci femminili?</summary>
+          <p>Perché le voci non le sceglie questa pagina: le fornisce il browser. Su Android Chrome espone una
+          sola voce per lingua, quella predefinita nelle impostazioni di sintesi vocale del telefono, che per
+          quasi tutte le lingue è femminile. La pagina non può inventare una voce maschile che il telefono non
+          gli mostra: può solo abbassare il tono, ed è quello che fa ora in modo più deciso.</p>
+          <p>Per una <strong>vera voce maschile</strong> sul telefono: apri <strong>Impostazioni → Accessibilità →
+          Sintesi vocale</strong> (su Samsung: <strong>Gestione generale → Sintesi vocale</strong>), tocca
+          l'ingranaggio accanto al motore Google, entra in <strong>Installa dati vocali</strong>, scegli la
+          lingua e imposta la variante maschile come voce predefinita per quella lingua. Poi chiudi e riapri
+          questa pagina: userà quella voce. Se a quel punto suona troppo grave, alza il cursore «Tono» verso
+          1,00. Sul computer invece (Windows, Mac, Edge) di solito ci sono già voci maschili e femminili e la
+          pagina le riconosce dal nome.</p>
+        </details>
       </div>
 
       <div class="talk">
@@ -275,7 +309,8 @@ footer{margin-top:26px;color:var(--muted);font-size:.9rem}
       <p>Tieni premuto il tasto di conversazione (<span class="kbd">⌥ destro</span> su Mac,
       <span class="kbd">Ctrl destro</span> su Windows), parli in italiano e lasci: l'altra persona sente la frase
       nella sua lingua, attraverso un microfono virtuale. Con il servizio Ling può usare perfino una copia della tua voce.
-      In questa pagina puoi scegliere se la voce tradotta deve essere di uomo o di donna, per te e per l'altra persona.</p>
+      In questa pagina puoi scegliere se la voce tradotta deve essere di uomo o di donna, per te e per l'altra persona,
+      scegliere la voce precisa tra quelle del dispositivo e regolare il tono.</p>
     </article>
     <article class="card flat">
       <h2>3 · Note automatiche</h2>
@@ -412,18 +447,96 @@ function translate(text,from,to){
 /* ---------- speech out, with male/female voice choice ---------- */
 /* Known voice names on Windows/Edge, Chrome, Android, Mac and iPhone.
    The browser does not declare a voice's gender, so we match by name. */
+var manualVoice={me:"",other:""};   /* voice picked by hand, per speaker */
+var manualPitch={me:null,other:null}; /* tone slider, per speaker (null = automatic) */
 var MALE_NAMES=["david","mark","george","james","ryan","guy","christopher","eric","roger","brian",
- "daniel","alex","fred","aaron","arthur","gordon","rishi","thomas","henri","luca","cosimo","giorgio",
- "diego","jorge","carlos","pablo","alvaro","álvaro","stefan","markus","hans","conrad","killian",
- "yuri","pavel","dmitry","otoya","ichiro","hattori","keita","naoki","joao","joão","felipe","ricardo",
- "antonio","antónio","xander","ruben","maarten","majed","tarik","shakir","minsu","injoon","li-mu",
- "yunyang","kangkang","yunxi","yunjian","male","masculine","uomo","homme","hombre","mann"];
+ "daniel","alex","fred","aaron","arthur","gordon","rishi","andrew","davis","jason","tony","steffan",
+ "duncan","graham","neil","oliver","william","liam","noah","michael","john","paul","steve","kevin",
+ "justin","matthew","joey","russell","thomas","henri","alain","antoine","fabrice","jacques","jean",
+ "jerome","jérôme","maurice","michel","nicolas","olivier","philippe","pierre","remy","rémy","yves",
+ "luca","cosimo","giorgio","diego","adriano","benigno","cataldo","gianni","giuseppe","marco","matteo",
+ "paolo","giovanni","francesco","stefano","antonio","salvatore","vincenzo","domenico","raffaele",
+ "lorenzo","alessandro","riccardo","nicola","tommaso","pietro","rinaldo","lisandro","calimero",
+ "jorge","carlos","pablo","alvaro","álvaro","raul","raúl","enrique","fernando","hector","héctor",
+ "ivan","iván","javier","miguel","roberto","sergio","tomas","tomás","victor","víctor","dario","darío",
+ "stefan","markus","hans","conrad","killian","bernd","christian","dieter","erik","felix","florian",
+ "gerhard","heinz","jan","jens","jorg","jörg","jurgen","jürgen","karl","klaus","lars","lukas","manfred",
+ "mario","martin","matthias","nils","norbert","peter","rainer","ralf","robert","roland","sebastian",
+ "simon","thorsten","tobias","ulrich","uwe","volker","werner","wolfgang",
+ "yuri","pavel","dmitry","dmitri","alexander","alexei","alexey","andrei","andrey","anton","artem",
+ "boris","denis","evgeny","evgeniy","fyodor","fedor","grigory","igor","ilya","kirill","konstantin",
+ "leonid","maxim","mikhail","nikita","nikolai","nikolay","oleg","roman","ruslan","sergei","sergey",
+ "stanislav","stepan","timur","vadim","valentin","valery","vasily","viktor","vitaly","vladimir",
+ "vladislav","yaroslav","yegor","zakhar",
+ "otoya","ichiro","hattori","keita","naoki","daichi","daisuke","hiroshi","kazuya","kenji","koji",
+ "masahiro","masaki","masato","noboru","osamu","ryota","satoshi","shigeru","shinichi","shinji",
+ "takashi","takayuki","takeo","takeshi","takuya","tetsuya","tomohiro","toshio","tsutomu","yasuo",
+ "joao","joão","felipe","ricardo","antonio","antónio","duarte","fabio","fábio","francisco","heitor",
+ "henrique","jose","josé","julio","júlio","leandro","lucas","luis","luís","manoel","manuel","marcelo",
+ "marcio","márcio","marcos","mateus","miguel","nicolau","paulo","pedro","rafael","renato","rodrigo",
+ "rogerio","rogério","rubens","samuel","thiago","tiago","vicente","vinicius","vinícius","vitor","vítor",
+ "wagner","walter","wilson",
+ "xander","ruben","maarten","bart","bram","daan","dirk","frank","gerard","henk","jeroen","joost",
+ "kees","klaas","luuk","martijn","menno","michiel","niels","piet","pim","rick","rob","roel","ron",
+ "ronald","ruud","sander","sem","sjoerd","stijn","thijs","tim","tom","ton","vincent","wim","wouter",
+ "majed","tarik","tarek","shakir","hamid","hamed","ahmed","mohammed","muhammad","ali","omar",
+ "youssef","yusuf","khalid","hassan","hussein","ibrahim","ismail","karim","mahmoud","mostafa",
+ "mustafa","nabil","osama","rami","samir","walid","yasser","ziad",
+ "minsu","injoon","junho","minho","seojun","jihoon","li-mu","yunyang","kangkang","yunxi","yunjian",
+ "yunye","yunfeng","yunhao","yunze",
+ "male","masculine","maschile","uomo","homme","masculin","hombre","masculino","mann","männlich",
+ "mannelijk","мужской","男性","남성","ذكر"];
 var FEMALE_NAMES=["zira","samantha","victoria","karen","moira","tessa","fiona","alice","elsa",
- "federica","paola","giulia","isabella","monica","mónica","paulina","lucia","elvira","amelie","amélie",
- "audrey","marie","denise","eloise","éloïse","anna","katja","petra","amala","milena","katya","svetlana",
- "kyoko","haruka","ayumi","nanami","luciana","francisca","catarina","ellen","claire","colette","sana",
- "salma","yuna","seoyeon","sunhi","tingting","ting-ting","xiaoxiao","yaoyao","huihui","aria","jenny",
- "sonia","libby","maisie","female","feminine","donna","femme","mujer","frau"];
+ "aria","jenny","sonia","libby","maisie","joanna","salli","kendra","kimberly","amy","emma","nicole",
+ "olivia","ava","sophia","mia","charlotte","amelia","harper","evelyn","abigail","ella","scarlett",
+ "grace","chloe","riley","lily","aubrey","zoey","penelope","hannah","nora","camila","hazel","violet",
+ "savannah","brooklyn","bella","skylar","lucy","paisley","everly","caroline","nova","emilia","stella",
+ "maya","isla","kayla","naomi","aaliyah","cora","leah","madeline","sarah",
+ "federica","paola","giulia","isabella","bianca","carla","fabiola","fiamma","imelda","irma","palmira",
+ "pierina","francesca","chiara","sara","martina","aurora","sofia","valentina","silvia","elena","laura",
+ "monica","mónica","paulina","lucia","lucía","elvira","catalina","dalia","fernanda","francisca",
+ "isabela","karina","leticia","lorena","marisol","paloma","penélope","renata","salome","salomé",
+ "sofía","teresa","valeria","ximena","yolanda",
+ "amelie","amélie","audrey","marie","denise","eloise","éloïse","aurelie","aurélie","brigitte","celine",
+ "céline","chantal","claire","colette","corinne","fabienne","helene","hélène","jacqueline","julie",
+ "martine","monique","nathalie","nicole","sylvie","valerie","valérie","veronique","véronique","viviane",
+ "anna","katja","petra","amala","annette","barbara","bettina","birgit","claudia","corinna","dagmar",
+ "daniela","doris","elke","erika","eva","gabriele","gisela","gudrun","heidi","helga","ingrid","irene",
+ "julia","karin","katharina","kerstin","kristin","lena","lisa","manuela","margit","maria","marianne",
+ "marina","marion","marlene","melanie","michaela","monika","nadine","regina","renate","rita","sabine",
+ "sandra","silke","simone","stefanie","susanne","sylvia","tanja","ulrike","ursula","ute","vera",
+ "verena","yvonne",
+ "milena","katya","svetlana","dariya","ekaterina","irina","natalya","olga","tatiana","tatyana","yelena",
+ "alla","alina","anastasia","antonina","daria","dina","elizaveta","ella","galina","inna","kira",
+ "kristina","ksenia","ksenia","larisa","lidia","lidiya","liliya","lubov","ludmila","lyubov","lyudmila",
+ "margarita","mariya","marta","milana","nadezhda","nadya","natalia","natasha","nina","oksana","olesya",
+ "polina","raisa","roza","ruslana","sofiya","sonia","sonya","tamara","uliana","ulyana","valeriya",
+ "varvara","vasilisa","veronika","viktoria","viktoriya","violetta","yana","yekaterina","yelizaveta",
+ "yulia","yuliana","yuliya","zhanna","zinaida","zlata","zoya",
+ "kyoko","haruka","ayumi","nanami","aoi","mayu","shiori","aiko","yuko","yumi","yuriko","yoko","akari",
+ "akemi","akiko","akane","ami","anzu","asami","asuka","ayaka","ayako","ayano","chie","chieko","chiharu",
+ "chihiro","chika","chikako","chinatsu","chisato","chiyo","chiyoko","emi","emiko","eri","erika","eriko",
+ "fumie","fumiko","harue","haruko","harumi","haruna","hideko","hiroe","hiroko","hisako","hitomi",
+ "honoka","ikuko","ikumi","junko","kaede","kaho","kaori","kasumi","katsuko","kayo","kayoko","kazue",
+ "kazuko","kazumi","kazuyo","keiko",
+ "luciana","catarina","andreia","angela","ângela","beatriz","bruna","carolina","cristina","debora",
+ "débora","elaine","eliana","elisa","fatima","fátima","flavia","flávia","gabriela","helena","ines",
+ "inês","janaina","janaína","jessica","jessica","joana","juliana","larissa","leila","letícia","lidia",
+ "lígia","liliane","livia","lívia","lúcia","luisa","luísa","luiza","magda","marcela","marcia","márcia",
+ "margarida","mariana","marilia","marília","marisa","marlene","marta",
+ "ellen","fenna","fleur","gwen","iris","isa","janne","jasmijn","liesbeth","lieve","linde","liselotte",
+ "liv","lotte","louise","luna","maartje","madelief","manon","margot","marieke","marije","mariska",
+ "marjolein","marleen","marlies","marloes","marthe","martine","maud","maxime","melissa","merel","merle",
+ "mila","milou","mira","miranda","mireille","mirjam","mirthe","moniek","monique","myrthe","nadia",
+ "nancy","naomi","natalie","natasja","nathalie",
+ "sana","salma","amina","aisha","fatima","fatimah","hana","huda","layla","leila","lina","maha","mariam",
+ "maryam","mona","nada","nadia","nora","nour","rania","rasha","reem","rima","sarah","shadia","shereen",
+ "shirin","soha","suha","wafa","yasmin","yasmine","zeina","zina",
+ "yuna","seoyeon","sunhi","jimin","haeun","jiwoo","seoa","yujin","chaewon","minseo","hayun",
+ "tingting","ting-ting","xiaoxiao","yaoyao","huihui","xiaoyi","xiaohan","xiaomo","xiaoxuan","xiaorui",
+ "xiaoshuang","xiaoyan","xiaoyou","xiaozhen","xiaobei","xiaoni","xiaoling","xiaomei","meijia","sinji",
+ "female","feminine","femminile","donna","femme","féminin","mujer","femenino","frau","weiblich",
+ "vrouwelijk","женский","女性","여성","أنثى"];
 var SAMPLE={
  "it":"Ciao, questa è la voce tradotta.","en":"Hello, this is the translated voice.",
  "ja":"こんにちは、これは翻訳された声です。","es":"Hola, esta es la voz traducida.",
@@ -433,7 +546,7 @@ var SAMPLE={
  "ru":"Здравствуйте, это переведённый голос.","nl":"Hallo, dit is de vertaalde stem."
 };
 function nameMatches(voice,names){
-  var n=" "+voice.name.toLowerCase()+" ";
+  var n=" "+(voice.name+" "+(voice.voiceURI||"")).toLowerCase()+" ";
   for(var i=0;i<names.length;i++){
     var needle=names[i];
     var idx=n.indexOf(needle);
@@ -445,58 +558,161 @@ function nameMatches(voice,names){
   }
   return false;
 }
-function pickVoice(lang,gender){
-  if(!window.speechSynthesis)return null;
+/* The browser never declares a voice's gender. On Windows/Mac/Edge the
+   name usually gives it away; on Android Chrome there is one entry per
+   language (named after the language itself, lang like "it_IT") and the
+   voice behind it is the system default, female for almost every
+   language. So an unrecognised voice is treated as probably female:
+   asking for a man then needs a much lower pitch, not a gentle nudge. */
+function voiceGender(voice){
+  if(nameMatches(voice,FEMALE_NAMES))return "female";
+  if(nameMatches(voice,MALE_NAMES))return "male";
+  var n=(voice.name+" "+(voice.voiceURI||"")).toLowerCase();
+  if(/(^|[^a-z])f\d{2}([^a-z]|$)/.test(n))return "female"; /* Samsung: deu_deu_f00 */
+  if(/(^|[^a-z])m\d{2}([^a-z]|$)/.test(n))return "male";   /* Samsung: eng_usa_m00 */
+  if(/x-it[cd]-/.test(n))return "male";       /* Google Italian variants itc/itd */
+  if(/x-itb-|x-kda-/.test(n))return "female"; /* Google Italian variants itb/kda */
+  if(/^google\b/.test(n))return "female"; /* Chrome network voices: female, except "UK English Male" caught above */
+  return null;
+}
+function normLang(l){return (l||"").replace(/_/g,"-").toLowerCase()}
+function voiceKey(v){return v.name+"|"+normLang(v.lang)+"|"+(v.localService?"local":"remote")}
+function voicesFor(lang){
+  if(!window.speechSynthesis)return [];
   var prefix=lang.split("-")[0].toLowerCase(), exact=speechCode(lang).toLowerCase();
-  var all=window.speechSynthesis.getVoices()||[];
-  var cands=all.filter(function(v){return v.lang&&v.lang.toLowerCase().indexOf(prefix)===0});
-  if(!cands.length)return null;
-  cands.sort(function(a,b){
-    var ea=a.lang.toLowerCase()===exact?0:1, eb=b.lang.toLowerCase()===exact?0:1;
-    if(ea!==eb)return ea-eb;
-    return (b.default?1:0)-(a.default?1:0);
+  var seen={},out=[];
+  (window.speechSynthesis.getVoices()||[]).forEach(function(v){
+    if(!v.lang||normLang(v.lang).indexOf(prefix)!==0)return;
+    var k=voiceKey(v); if(seen[k])return; seen[k]=true; out.push(v);
   });
-  if(gender==="male"||gender==="female"){
-    var names=gender==="male"?MALE_NAMES:FEMALE_NAMES;
-    for(var i=0;i<cands.length;i++)
-      if(nameMatches(cands[i],names))return {voice:cands[i],matched:true};
-    return {voice:cands[0],matched:false};
+  out.sort(function(a,b){
+    var ea=normLang(a.lang)===exact?0:1, eb=normLang(b.lang)===exact?0:1;
+    if(ea!==eb)return ea-eb;
+    if(!!a.default!==!!b.default)return a.default?-1:1;
+    return a.name<b.name?-1:(a.name>b.name?1:0);
+  });
+  return out;
+}
+function pickVoice(lang,gender,speaker){
+  var cands=voicesFor(lang);
+  if(!cands.length)return null;
+  function wrap(v,matched,manual){
+    return {voice:v,matched:matched,manual:!!manual,genderOfVoice:voiceGender(v),count:cands.length};
   }
-  return {voice:cands[0],matched:true};
+  if(speaker&&manualVoice[speaker]){
+    for(var i=0;i<cands.length;i++)
+      if(voiceKey(cands[i])===manualVoice[speaker])
+        return wrap(cands[i],gender==="auto"||voiceGender(cands[i])===gender,true);
+  }
+  if(gender==="male"||gender==="female"){
+    var unknown=null,opposite=null;
+    for(var j=0;j<cands.length;j++){
+      var g=voiceGender(cands[j]);
+      if(g===gender)return wrap(cands[j],true);
+      if(g===null&&!unknown)unknown=cands[j];
+      if(g!==null&&g!==gender&&!opposite)opposite=cands[j];
+    }
+    /* No voice of the chosen gender: an undeclared voice might still be
+       it (Android), a declared opposite one certainly is not. */
+    return wrap(unknown||opposite||cands[0],false);
+  }
+  return wrap(cands[0],true);
 }
 function chosenGender(speaker){
   return speaker==="other"?$("voiceOther").value:$("voiceMe").value;
 }
+function autoPitch(gender,pick){
+  if(gender==="auto"||(pick&&pick.matched))return 1;
+  if(pick&&pick.genderOfVoice&&pick.genderOfVoice!==gender)
+    return gender==="male"?0.58:1.35; /* known opposite voice: shift hard */
+  return gender==="male"?0.62:1;      /* undeclared voice: default is usually female */
+}
+function effectivePitch(speaker,gender,pick){
+  return manualPitch[speaker]!==null&&manualPitch[speaker]!==undefined
+    ?manualPitch[speaker]:autoPitch(gender,pick);
+}
+function fmtPitch(p){return p.toFixed(2).replace(".",",")}
 function speak(text,lang,speaker){
   if(!window.speechSynthesis||!text)return;
-  window.speechSynthesis.cancel();
+  speaker=speaker||"me";
+  var gender=chosenGender(speaker);
+  var pick=pickVoice(lang,gender,speaker);
   var u=new SpeechSynthesisUtterance(text);
-  u.lang=speechCode(lang);
-  var gender=chosenGender(speaker||"me");
-  var pick=pickVoice(lang,gender);
+  /* Keep lang and voice in agreement (Android reports lang as it_IT):
+     a mismatch makes some browsers fall back to the default voice. */
+  u.lang=pick?normLang(pick.voice.lang):speechCode(lang);
   if(pick)u.voice=pick.voice;
-  /* No voice of the chosen gender for this language on this device
-     (or no voice for the language at all): shift the pitch so a man
-     still sounds like a man, and vice versa. */
-  if((!pick||!pick.matched)&&(gender==="male"||gender==="female"))
-    u.pitch=gender==="male"?0.78:1.22;
-  window.speechSynthesis.speak(u);
+  u.pitch=effectivePitch(speaker,gender,pick);
+  if(u.pitch<0.7)u.rate=0.96;
+  var synth=window.speechSynthesis;
+  if(synth.speaking||synth.pending){
+    synth.cancel();
+    setTimeout(function(){synth.speak(u)},70); /* cancel+speak at once drops the voice on Android */
+  }else synth.speak(u);
 }
-function voiceInfoText(lang,gender){
+function voiceInfoText(lang,gender,speaker){
   if(!window.speechSynthesis)return "Sintesi vocale non disponibile in questo browser.";
-  var pick=pickVoice(lang,gender);
-  if(!pick)return "Nessuna voce per "+langName(lang)+" su questo dispositivo: il browser userà la voce predefinita"+
-    (gender==="male"||gender==="female"?" con tono più "+(gender==="male"?"grave":"acuto"):"")+".";
-  if(pick.matched)return "Voce: "+pick.voice.name;
-  return "Nessuna voce "+(gender==="male"?"maschile":"femminile")+" per "+langName(lang)+
-    " su questo dispositivo: uso «"+pick.voice.name+"» con tono più "+(gender==="male"?"grave":"acuto")+".";
+  var pick=pickVoice(lang,gender,speaker);
+  var pitch=effectivePitch(speaker,gender,pick);
+  var langLabel=langName(lang);
+  if(!pick)return "Il browser non espone nessuna voce per "+langLabel+
+    ": parla la voce predefinita del dispositivo"+
+    (gender==="male"?" con tono abbassato a "+fmtPitch(pitch)+" per suonare maschile":"")+".";
+  var head="Voci per "+langLabel+" su questo dispositivo: "+pick.count+". ";
+  var name="«"+pick.voice.name+"»";
+  if(gender==="auto")return head+"Uso "+name+" con tono normale ("+fmtPitch(pitch)+").";
+  var want=gender==="male"?"maschile":"femminile";
+  if(pick.matched)return head+"Voce "+want+" trovata: "+name+", tono "+fmtPitch(pitch)+".";
+  if(pick.genderOfVoice)return head+"Non c'è una voce "+want+" per "+langLabel+": uso "+name+
+    " ("+(pick.genderOfVoice==="male"?"maschile":"femminile")+") con tono "+
+    (gender==="male"?"abbassato":"alzato")+" a "+fmtPitch(pitch)+
+    (gender==="male"?" così suona da uomo":" così suona da donna")+
+    ". Regola il cursore Tono se non ti convince.";
+  return head+"Il browser mostra una sola voce per "+langLabel+" ("+name+
+    ") senza dire se è maschile o femminile: sul telefono è di solito quella femminile predefinita, "+
+    (gender==="male"
+      ?"quindi abbasso il tono a "+fmtPitch(pitch)+" per farla suonare maschile. Se nelle impostazioni Android hai già scelto una voce maschile, alza il cursore Tono verso 1,00."
+      :"quindi la lascio a tono "+fmtPitch(pitch)+". Se suona maschile, alza il cursore Tono.");
+}
+function populateVoicePickers(){
+  [["me",selOther.value,"voicePickMe"],["other",selMe.value,"voicePickOther"]].forEach(function(cfg){
+    var speaker=cfg[0],sel=$(cfg[2]);
+    if(!sel)return;
+    var cands=voicesFor(cfg[1]);
+    sel.innerHTML="";
+    sel.add(new Option("Voce precisa: automatica (consigliata)",""));
+    cands.forEach(function(v){
+      var g=voiceGender(v);
+      var tag=g==="male"?" · uomo":(g==="female"?" · donna":" · genere non dichiarato");
+      sel.add(new Option(v.name+" · "+normLang(v.lang)+tag,voiceKey(v)));
+    });
+    sel.value=manualVoice[speaker]&&cands.some(function(v){return voiceKey(v)===manualVoice[speaker]})
+      ?manualVoice[speaker]:"";
+    sel.disabled=!cands.length;
+  });
+}
+function refreshVoiceInfo(){
+  [["me",selOther.value,"voiceMeInfo","pitchMe","pitchMeVal"],
+   ["other",selMe.value,"voiceOtherInfo","pitchOther","pitchOtherVal"]].forEach(function(cfg){
+    var speaker=cfg[0],gender=chosenGender(speaker);
+    var pick=pickVoice(cfg[1],gender,speaker);
+    var pitch=effectivePitch(speaker,gender,pick);
+    if(manualPitch[speaker]===null||manualPitch[speaker]===undefined)$(cfg[3]).value=pitch;
+    $(cfg[4]).textContent=fmtPitch(pitch);
+    $(cfg[2]).textContent=voiceInfoText(cfg[1],gender,speaker);
+  });
 }
 function updateVoiceInfo(){
   if(!MALE_NAMES||!$("voiceMe"))return;
-  $("voiceMeInfo").textContent=voiceInfoText(selOther.value,$("voiceMe").value);
-  $("voiceOtherInfo").textContent=voiceInfoText(selMe.value,$("voiceOther").value);
+  populateVoicePickers();
+  refreshVoiceInfo();
 }
-$("voiceMe").onchange=$("voiceOther").onchange=updateVoiceInfo;
+$("voiceMe").onchange=function(){manualPitch.me=null;updateVoiceInfo()};
+$("voiceOther").onchange=function(){manualPitch.other=null;updateVoiceInfo()};
+$("voicePickMe").onchange=function(){manualVoice.me=this.value;refreshVoiceInfo()};
+$("voicePickOther").onchange=function(){manualVoice.other=this.value;refreshVoiceInfo()};
+$("pitchMe").oninput=function(){manualPitch.me=parseFloat(this.value);refreshVoiceInfo()};
+$("pitchOther").oninput=function(){manualPitch.other=parseFloat(this.value);refreshVoiceInfo()};
 $("btnTestMe").onclick=function(){speak(SAMPLE[selOther.value]||SAMPLE.en,selOther.value,"me")};
 $("btnTestOther").onclick=function(){speak(SAMPLE[selMe.value]||SAMPLE.it,selMe.value,"other")};
 if(window.speechSynthesis){
