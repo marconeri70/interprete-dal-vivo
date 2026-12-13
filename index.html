@@ -75,6 +75,14 @@ p{margin:.4em 0}
 .langs label{font-size:.82rem;font-weight:700;color:var(--muted);display:block}
 select{width:100%;margin-top:5px;padding:.55em .6em;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
 .swap{width:44px;border-radius:50%;border:1px solid var(--line);background:var(--panel2);font-size:1.1rem}
+.voices{margin-top:14px}
+.voices .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:10px}
+@media(max-width:560px){.voices .grid2{grid-template-columns:1fr}}
+.voices label{font-size:.82rem;font-weight:700;color:var(--muted);display:block}
+.voices .vrow{display:flex;gap:8px;align-items:center;margin-top:5px}
+.voices .vrow select{margin-top:0;flex:1}
+.voices .vrow .btn{flex:none}
+.voice-info{font-size:.82rem;color:var(--muted);margin-top:6px;min-height:1.4em;overflow-wrap:anywhere}
 .talk{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
 .talk button{border:0;border-radius:18px;padding:18px 12px;font-weight:800;font-size:1.02rem;line-height:1.3;
   touch-action:none;user-select:none;-webkit-user-select:none}
@@ -174,6 +182,40 @@ footer{margin-top:26px;color:var(--muted);font-size:.9rem}
         </label>
       </div>
 
+      <div class="card flat voices">
+        <h3>Voce tradotta: uomo o donna</h3>
+        <p class="muted" style="margin:0">Se sei un uomo, lascia «Uomo» per la tua voce: chi ti ascolta sentirà
+        una voce maschile nella sua lingua. Lo stesso vale per l'altra persona. Le voci disponibili dipendono
+        dal telefono o dal computer: se per una lingua non c'è la voce scelta, uso quella presente con un tono
+        più grave o più acuto.</p>
+        <div class="grid2">
+          <div>
+            <label for="voiceMe">La mia voce tradotta</label>
+            <div class="vrow">
+              <select id="voiceMe">
+                <option value="male" selected>Uomo</option>
+                <option value="female">Donna</option>
+                <option value="auto">Automatica</option>
+              </select>
+              <button class="btn" id="btnTestMe" type="button">▶ Prova</button>
+            </div>
+            <p class="voice-info" id="voiceMeInfo"></p>
+          </div>
+          <div>
+            <label for="voiceOther">Voce tradotta dell'altro</label>
+            <div class="vrow">
+              <select id="voiceOther">
+                <option value="auto" selected>Automatica</option>
+                <option value="male">Uomo</option>
+                <option value="female">Donna</option>
+              </select>
+              <button class="btn" id="btnTestOther" type="button">▶ Prova</button>
+            </div>
+            <p class="voice-info" id="voiceOtherInfo"></p>
+          </div>
+        </div>
+      </div>
+
       <div class="talk">
         <button id="btnMe" type="button">🎙 Tieni premuto e parla
           <small>La tua voce viene tradotta e letta ad alta voce</small></button>
@@ -232,7 +274,8 @@ footer{margin-top:26px;color:var(--muted);font-size:.9rem}
       <h2>2 · La tua voce tradotta</h2>
       <p>Tieni premuto il tasto di conversazione (<span class="kbd">⌥ destro</span> su Mac,
       <span class="kbd">Ctrl destro</span> su Windows), parli in italiano e lasci: l'altra persona sente la frase
-      nella sua lingua, attraverso un microfono virtuale. Con il servizio Ling può usare perfino una copia della tua voce.</p>
+      nella sua lingua, attraverso un microfono virtuale. Con il servizio Ling può usare perfino una copia della tua voce.
+      In questa pagina puoi scegliere se la voce tradotta deve essere di uomo o di donna, per te e per l'altra persona.</p>
     </article>
     <article class="card flat">
       <h2>3 · Note automatiche</h2>
@@ -322,6 +365,7 @@ selMe.value="it"; selOther.value="ja";
 function syncFaces(){
   $("faceMeLang").textContent=langName(selMe.value);
   $("faceOtherLang").textContent=langName(selOther.value);
+  if(typeof updateVoiceInfo==="function")updateVoiceInfo();
 }
 selMe.onchange=selOther.onchange=syncFaces; syncFaces();
 $("swap").onclick=function(){var v=selMe.value;selMe.value=selOther.value;selOther.value=v;syncFaces()};
@@ -365,17 +409,103 @@ function translate(text,from,to){
     .catch(function(){return translateMyMemory(text,from,to)});
 }
 
-/* ---------- speech out ---------- */
-function speak(text,lang){
+/* ---------- speech out, with male/female voice choice ---------- */
+/* Known voice names on Windows/Edge, Chrome, Android, Mac and iPhone.
+   The browser does not declare a voice's gender, so we match by name. */
+var MALE_NAMES=["david","mark","george","james","ryan","guy","christopher","eric","roger","brian",
+ "daniel","alex","fred","aaron","arthur","gordon","rishi","thomas","henri","luca","cosimo","giorgio",
+ "diego","jorge","carlos","pablo","alvaro","álvaro","stefan","markus","hans","conrad","killian",
+ "yuri","pavel","dmitry","otoya","ichiro","hattori","keita","naoki","joao","joão","felipe","ricardo",
+ "antonio","antónio","xander","ruben","maarten","majed","tarik","shakir","minsu","injoon","li-mu",
+ "yunyang","kangkang","yunxi","yunjian","male","masculine","uomo","homme","hombre","mann"];
+var FEMALE_NAMES=["zira","samantha","victoria","karen","moira","tessa","fiona","alice","elsa",
+ "federica","paola","giulia","isabella","monica","mónica","paulina","lucia","elvira","amelie","amélie",
+ "audrey","marie","denise","eloise","éloïse","anna","katja","petra","amala","milena","katya","svetlana",
+ "kyoko","haruka","ayumi","nanami","luciana","francisca","catarina","ellen","claire","colette","sana",
+ "salma","yuna","seoyeon","sunhi","tingting","ting-ting","xiaoxiao","yaoyao","huihui","aria","jenny",
+ "sonia","libby","maisie","female","feminine","donna","femme","mujer","frau"];
+var SAMPLE={
+ "it":"Ciao, questa è la voce tradotta.","en":"Hello, this is the translated voice.",
+ "ja":"こんにちは、これは翻訳された声です。","es":"Hola, esta es la voz traducida.",
+ "fr":"Bonjour, voici la voix traduite.","de":"Hallo, das ist die übersetzte Stimme.",
+ "pt":"Olá, esta é a voz traduzida.","zh-CN":"你好，这是翻译后的声音。",
+ "ko":"안녕하세요, 번역된 목소리입니다.","ar":"مرحبا، هذا هو الصوت المترجم.",
+ "ru":"Здравствуйте, это переведённый голос.","nl":"Hallo, dit is de vertaalde stem."
+};
+function nameMatches(voice,names){
+  var n=" "+voice.name.toLowerCase()+" ";
+  for(var i=0;i<names.length;i++){
+    var needle=names[i];
+    var idx=n.indexOf(needle);
+    while(idx!==-1){
+      var before=n.charAt(idx-1), after=n.charAt(idx+needle.length);
+      if(!/[a-zà-ÿ]/.test(before)&&!/[a-zà-ÿ]/.test(after))return true;
+      idx=n.indexOf(needle,idx+1);
+    }
+  }
+  return false;
+}
+function pickVoice(lang,gender){
+  if(!window.speechSynthesis)return null;
+  var prefix=lang.split("-")[0].toLowerCase(), exact=speechCode(lang).toLowerCase();
+  var all=window.speechSynthesis.getVoices()||[];
+  var cands=all.filter(function(v){return v.lang&&v.lang.toLowerCase().indexOf(prefix)===0});
+  if(!cands.length)return null;
+  cands.sort(function(a,b){
+    var ea=a.lang.toLowerCase()===exact?0:1, eb=b.lang.toLowerCase()===exact?0:1;
+    if(ea!==eb)return ea-eb;
+    return (b.default?1:0)-(a.default?1:0);
+  });
+  if(gender==="male"||gender==="female"){
+    var names=gender==="male"?MALE_NAMES:FEMALE_NAMES;
+    for(var i=0;i<cands.length;i++)
+      if(nameMatches(cands[i],names))return {voice:cands[i],matched:true};
+    return {voice:cands[0],matched:false};
+  }
+  return {voice:cands[0],matched:true};
+}
+function chosenGender(speaker){
+  return speaker==="other"?$("voiceOther").value:$("voiceMe").value;
+}
+function speak(text,lang,speaker){
   if(!window.speechSynthesis||!text)return;
   window.speechSynthesis.cancel();
   var u=new SpeechSynthesisUtterance(text);
   u.lang=speechCode(lang);
-  var voices=window.speechSynthesis.getVoices()||[];
-  for(var i=0;i<voices.length;i++){if(voices[i].lang&&voices[i].lang.toLowerCase().indexOf(lang.split("-")[0])===0){u.voice=voices[i];break}}
+  var gender=chosenGender(speaker||"me");
+  var pick=pickVoice(lang,gender);
+  if(pick)u.voice=pick.voice;
+  /* No voice of the chosen gender for this language on this device
+     (or no voice for the language at all): shift the pitch so a man
+     still sounds like a man, and vice versa. */
+  if((!pick||!pick.matched)&&(gender==="male"||gender==="female"))
+    u.pitch=gender==="male"?0.78:1.22;
   window.speechSynthesis.speak(u);
 }
-if(window.speechSynthesis) window.speechSynthesis.getVoices();
+function voiceInfoText(lang,gender){
+  if(!window.speechSynthesis)return "Sintesi vocale non disponibile in questo browser.";
+  var pick=pickVoice(lang,gender);
+  if(!pick)return "Nessuna voce per "+langName(lang)+" su questo dispositivo: il browser userà la voce predefinita"+
+    (gender==="male"||gender==="female"?" con tono più "+(gender==="male"?"grave":"acuto"):"")+".";
+  if(pick.matched)return "Voce: "+pick.voice.name;
+  return "Nessuna voce "+(gender==="male"?"maschile":"femminile")+" per "+langName(lang)+
+    " su questo dispositivo: uso «"+pick.voice.name+"» con tono più "+(gender==="male"?"grave":"acuto")+".";
+}
+function updateVoiceInfo(){
+  if(!MALE_NAMES||!$("voiceMe"))return;
+  $("voiceMeInfo").textContent=voiceInfoText(selOther.value,$("voiceMe").value);
+  $("voiceOtherInfo").textContent=voiceInfoText(selMe.value,$("voiceOther").value);
+}
+$("voiceMe").onchange=$("voiceOther").onchange=updateVoiceInfo;
+$("btnTestMe").onclick=function(){speak(SAMPLE[selOther.value]||SAMPLE.en,selOther.value,"me")};
+$("btnTestOther").onclick=function(){speak(SAMPLE[selMe.value]||SAMPLE.it,selMe.value,"other")};
+if(window.speechSynthesis){
+  window.speechSynthesis.getVoices();
+  if(typeof window.speechSynthesis.addEventListener==="function")
+    window.speechSynthesis.addEventListener("voiceschanged",updateVoiceInfo);
+  else window.speechSynthesis.onvoiceschanged=updateVoiceInfo;
+}
+updateVoiceInfo();
 
 /* ---------- state, transcript, notes ---------- */
 var entries=[], startedAt=null, clockTimer=null;
@@ -409,7 +539,7 @@ function addEntry(speaker,orig,trans,fromLang,toLang){
   div.children[2].textContent=trans;
   var play=document.createElement("button");
   play.type="button";play.className="play";play.textContent="▶ Ascolta la traduzione";
-  play.onclick=function(){speak(trans,toLang)};
+  play.onclick=function(){speak(trans,toLang,speaker)};
   div.appendChild(play);
   box.appendChild(div);
   box.scrollTop=box.scrollHeight;
@@ -493,7 +623,7 @@ function handleSentence(speaker,text,preTranslated){
     setCaption(text,trans,"");
     addEntry(speaker,text,trans,from,to);
     var shouldSpeak=speaker==="me"?$("optSpeak").checked:$("optSpeakOther").checked;
-    if(shouldSpeak)speak(trans,to);
+    if(shouldSpeak)speak(trans,to,speaker);
     setStatus("Tradotto "+langName(from)+" → "+langName(to)+".");
   }).catch(function(){
     setCaption(text,text,"");
