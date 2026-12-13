@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="112" fill="#0b7a6b"/>
+  <rect x="72" y="96" width="250" height="150" rx="36" fill="#ffffff"/>
+  <path d="M140 246 L140 316 L226 246 Z" fill="#ffffff"/>
+  <text x="197" y="196" font-family="Arial, Helvetica, sans-serif" font-size="72" font-weight="bold" fill="#0b7a6b" text-anchor="middle">IT</text>
+  <rect x="196" y="266" width="250" height="150" rx="36" fill="#0d1b18"/>
+  <path d="M372 416 L372 486 L286 416 Z" fill="#0d1b18" transform="translate(0,-70)"/>
+  <text x="321" y="366" font-family="Arial, Helvetica, sans-serif" font-size="72" font-weight="bold" fill="#f2f7f5" text-anchor="middle">EN</text>
+</svg>

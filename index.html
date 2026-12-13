@@ -1,0 +1,624 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#0b7a6b">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Interprete">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+
+<title>Interprete dal vivo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#eef2f1; --panel:#ffffff; --panel2:#e3ebe8; --ink:#10201c; --muted:#52665f;
+  --line:#c9d6d1; --teal:#0b7a6b; --teal-ink:#ffffff; --coral:#e4572e; --amber:#b97a08;
+  --stage:#0d1b18; --stage-ink:#f2f7f5; --stage-muted:#9db8b0; --cap:#000000cc;
+  --ok:#0b7a6b; --warn:#9a6206; --shadow:0 18px 44px rgba(16,32,28,.14);
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#0b1412;--panel:#13201c;--panel2:#1a2b26;--ink:#e8f1ee;--muted:#a3bab2;--line:#2a3f38;
+  --teal:#2bb79f;--teal-ink:#06231d;--coral:#ff7a4d;--amber:#e0a83c;--stage:#060d0b;--shadow:0 18px 44px rgba(0,0,0,.45)}
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Sora,system-ui,sans-serif;line-height:1.55;
+  padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+button,select,input,textarea{font:inherit;color:inherit}
+button,select{min-height:44px;cursor:pointer}
+.wrap{max-width:1180px;margin:0 auto;padding:20px 16px 56px}
+a{color:var(--teal);font-weight:600}
+h1{font-size:clamp(1.9rem,5.4vw,3.2rem);line-height:1.08;margin:.2em 0 .35em;letter-spacing:-.02em}
+h2{font-size:1.35rem;margin:0 0 .5em;letter-spacing:-.01em}
+h3{font-size:1.02rem;margin:0 0 .4em}
+p{margin:.4em 0}
+.lead{font-size:1.06rem;color:var(--muted);max-width:68ch}
+.pill{display:inline-flex;align-items:center;gap:.45em;border:1px solid var(--line);background:var(--panel);
+  border-radius:999px;padding:.32em .8em;font-size:.83rem;font-weight:600;margin:.15em .3em .15em 0}
+.dot{width:.6em;height:.6em;border-radius:50%;background:var(--muted);flex:none}
+.dot.on{background:var(--ok)} .dot.off{background:var(--coral)}
+.grid{display:grid;gap:18px;margin-top:20px}
+@media(min-width:920px){.grid{grid-template-columns:minmax(0,1.35fr) minmax(320px,.9fr);align-items:start}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:18px;box-shadow:var(--shadow)}
+.card.flat{box-shadow:none}
+/* stage / fake call */
+.stage{background:var(--stage);color:var(--stage-ink);border-radius:20px;overflow:hidden;box-shadow:var(--shadow)}
+.stage-top{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 16px;
+  font-family:"IBM Plex Mono",monospace;font-size:.8rem;color:var(--stage-muted)}
+.rec{display:inline-flex;align-items:center;gap:.5em}
+.rec i{width:.65em;height:.65em;border-radius:50%;background:#5b726a;display:inline-block}
+.rec.live i{background:var(--coral);animation:pulse 1.1s infinite}
+@keyframes pulse{50%{opacity:.25}}
+@media(prefers-reduced-motion:reduce){.rec.live i{animation:none}html{scroll-behavior:auto}}
+.faces{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:0 14px}
+.face{border:1px solid #ffffff22;border-radius:16px;padding:18px 10px 14px;text-align:center;background:#ffffff08;transition:border-color .2s,background .2s}
+.face.speaking{border-color:var(--teal);background:#2bb79f22}
+.avatar{width:64px;height:64px;margin:0 auto 8px;border-radius:50%;display:grid;place-items:center;
+  font-weight:800;font-size:1.3rem;background:var(--teal);color:#fff}
+.face.other .avatar{background:var(--coral)}
+.face b{display:block}
+.face span{color:var(--stage-muted);font-size:.85rem}
+.caption{min-height:118px;margin:14px;padding:16px;border-radius:14px;background:var(--cap);text-align:center;
+  display:flex;flex-direction:column;justify-content:center;gap:6px}
+.caption .orig{color:var(--stage-muted);font-size:.95rem;min-height:1.4em}
+.caption .trans{font-size:clamp(1.25rem,3.4vw,1.7rem);font-weight:700;line-height:1.3}
+.caption .hint{color:var(--stage-muted);font-size:.9rem}
+/* controls */
+.langs{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:end;margin:16px 0 6px}
+.langs label{font-size:.82rem;font-weight:700;color:var(--muted);display:block}
+select{width:100%;margin-top:5px;padding:.55em .6em;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+.swap{width:44px;border-radius:50%;border:1px solid var(--line);background:var(--panel2);font-size:1.1rem}
+.talk{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+.talk button{border:0;border-radius:18px;padding:18px 12px;font-weight:800;font-size:1.02rem;line-height:1.3;
+  touch-action:none;user-select:none;-webkit-user-select:none}
+.talk button small{display:block;font-weight:600;font-size:.8rem;opacity:.85;margin-top:4px}
+#btnMe{background:var(--teal);color:var(--teal-ink)}
+#btnOther{background:var(--coral);color:#fff}
+.talk button.active{outline:4px solid var(--amber);outline-offset:2px;transform:scale(.985)}
+.talk button:disabled{opacity:.45;cursor:not-allowed}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px}
+.btn{border:1px solid var(--line);background:var(--panel2);border-radius:999px;padding:.55em 1.05em;font-weight:700}
+.btn.primary{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn[aria-pressed="true"]{background:var(--teal);color:var(--teal-ink);border-color:var(--teal)}
+.check{display:inline-flex;align-items:center;gap:.5em;font-size:.92rem;font-weight:600;min-height:44px;cursor:pointer}
+.check input{width:20px;height:20px;accent-color:var(--teal)}
+.status{font-size:.9rem;color:var(--muted);min-height:1.5em;margin-top:10px}
+.status.err{color:var(--coral);font-weight:600}
+.typebox{display:grid;gap:10px;margin-top:6px}
+textarea{width:100%;border:1px solid var(--line);border-radius:14px;background:var(--panel);padding:12px;resize:vertical;min-height:64px}
+.typebox .row{margin-top:0}
+/* transcript + notes */
+.tabs{display:flex;gap:8px;margin-bottom:12px}
+.tabs button{flex:1;border:1px solid var(--line);background:var(--panel2);border-radius:999px;font-weight:700;padding:.5em}
+.tabs button[aria-selected="true"]{background:var(--ink);color:var(--bg)}
+#transcript{display:grid;gap:10px;max-height:520px;overflow:auto;padding-right:2px}
+.entry{border:1px solid var(--line);border-radius:14px;padding:11px 13px;background:var(--panel)}
+.entry.me{border-inline-start:5px solid var(--teal)}
+.entry.other{border-inline-start:5px solid var(--coral)}
+.entry .meta{font-family:"IBM Plex Mono",monospace;font-size:.74rem;color:var(--muted);display:flex;justify-content:space-between;gap:8px}
+.entry .o{color:var(--muted);font-size:.93rem;margin-top:3px}
+.entry .t{font-weight:700;font-size:1.02rem}
+.entry .play{border:0;background:none;color:var(--teal);font-weight:700;min-height:36px;padding:2px 6px}
+.empty{color:var(--muted);border:1px dashed var(--line);border-radius:14px;padding:18px;text-align:center}
+#notes ul{margin:.3em 0 .9em;padding-left:1.25em}
+#notes li{margin:.25em 0}
+.muted{color:var(--muted);font-size:.93rem}
+/* info sections */
+.cols{display:grid;gap:18px;margin-top:18px}
+@media(min-width:820px){.cols{grid-template-columns:1fr 1fr}.cols3{grid-template-columns:repeat(3,1fr)}}
+.step{display:flex;gap:14px;margin:14px 0}
+.step .n{flex:none;width:36px;height:36px;border-radius:50%;background:var(--teal);color:var(--teal-ink);
+  display:grid;place-items:center;font-weight:800}
+table{width:100%;border-collapse:collapse;font-size:.94rem}
+th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-size:.82rem;text-transform:uppercase;letter-spacing:.04em}
+@media(max-width:640px){
+  table,thead,tbody,tr,th,td{display:block}
+  thead{display:none}
+  tr{border-bottom:1px solid var(--line);padding:8px 0}
+  td{border:0;padding:4px 0}
+  td::before{content:attr(data-l) ": ";font-weight:700;color:var(--muted)}
+}
+.kbd{font-family:"IBM Plex Mono",monospace;background:var(--panel2);border:1px solid var(--line);
+  border-bottom-width:3px;border-radius:7px;padding:.05em .45em;font-size:.88em;white-space:nowrap}
+footer{margin-top:26px;color:var(--muted);font-size:.9rem}
+</style>
+</head>
+<body>
+<main class="wrap">
+
+  <p class="pill"><span class="dot on"></span> Ispirato al reel su Cicada</p>
+  <h1>Interprete dal vivo, come nel video</h1>
+  <p class="lead">Nel reel che hai condiviso si vede <strong>Cicada</strong>, un'app gratuita e open source che durante una
+  videochiamata mostra i <strong>sottotitoli tradotti in diretta</strong>, traduce la tua voce quando tieni premuto un tasto
+  e alla fine scrive da sola le <strong>note della riunione</strong> con le cose da fare. Qui sotto trovi la stessa cosa in
+  versione web, pronta da provare subito dal telefono o dal PC: scegli le due lingue, tieni premuto e parla.</p>
+  <div>
+    <span class="pill" id="pillMic"><span class="dot"></span> Microfono: verifica…</span>
+    <span class="pill" id="pillVoice"><span class="dot"></span> Voce tradotta: verifica…</span>
+    <span class="pill" id="pillTrans"><span class="dot"></span> Traduzione: verifica…</span>
+  </div>
+
+  <div class="grid">
+    <section aria-label="Interprete">
+      <div class="stage">
+        <div class="stage-top">
+          <span class="rec" id="rec"><i></i><span id="recLabel">In attesa</span></span>
+          <span id="clock">00:00</span>
+        </div>
+        <div class="faces">
+          <div class="face" id="faceMe"><div class="avatar" aria-hidden="true">Tu</div><b>Tu</b><span id="faceMeLang">Italiano</span></div>
+          <div class="face other" id="faceOther"><div class="avatar" aria-hidden="true">?</div><b>L'altra persona</b><span id="faceOtherLang">日本語</span></div>
+        </div>
+        <div class="caption" aria-live="polite">
+          <div class="orig" id="capOrig"></div>
+          <div class="trans" id="capTrans">I sottotitoli tradotti appariranno qui</div>
+          <div class="hint" id="capHint">Tieni premuto uno dei due pulsanti e parla, oppure avvia la demo della chiamata del reel.</div>
+        </div>
+      </div>
+
+      <div class="langs">
+        <label>Io parlo
+          <select id="langMe" aria-label="La mia lingua"></select>
+        </label>
+        <button class="swap" id="swap" type="button" aria-label="Scambia le lingue">⇄</button>
+        <label>L'altro parla
+          <select id="langOther" aria-label="Lingua dell'altra persona"></select>
+        </label>
+      </div>
+
+      <div class="talk">
+        <button id="btnMe" type="button">🎙 Tieni premuto e parla
+          <small>La tua voce viene tradotta e letta ad alta voce</small></button>
+        <button id="btnOther" type="button">👂 Tieni premuto e ascolta
+          <small>Chi parla vicino a te: sottotitoli nella tua lingua</small></button>
+      </div>
+
+      <div class="row">
+        <button class="btn" id="btnContinuous" type="button" aria-pressed="false">Ascolto continuo dell'altro</button>
+        <label class="check"><input type="checkbox" id="optSpeak" checked> Leggi ad alta voce le mie frasi tradotte</label>
+        <label class="check"><input type="checkbox" id="optSpeakOther"> Leggi anche le sue</label>
+      </div>
+      <p class="status" id="status">Sul computer puoi anche tenere premuto <span class="kbd">Ctrl destro</span>, come in Cicada su Windows.</p>
+
+      <div class="card flat" style="margin-top:14px">
+        <h3>Non puoi parlare? Scrivi la frase</h3>
+        <div class="typebox">
+          <textarea id="typeText" placeholder="Scrivi qui nella tua lingua, poi traduci e fai leggere la frase…"></textarea>
+          <div class="row">
+            <button class="btn primary" id="btnTypeMe" type="button">Traduci per l'altro →</button>
+            <button class="btn" id="btnTypeOther" type="button">← Traduci per me</button>
+            <button class="btn" id="btnDemo" type="button">▶ Demo: la chiamata del reel (IT ⇄ giapponese)</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card" aria-label="Trascrizione e note">
+      <div class="tabs" role="tablist">
+        <button role="tab" id="tabTr" aria-selected="true" type="button">Trascrizione</button>
+        <button role="tab" id="tabNotes" aria-selected="false" type="button">Note della riunione</button>
+      </div>
+      <div id="paneTr">
+        <div id="transcript"><div class="empty">Ancora nessuna frase.<br>Parla, scrivi o avvia la demo: qui si costruisce la trascrizione bilingue, riga per riga.</div></div>
+      </div>
+      <div id="paneNotes" hidden>
+        <div id="notes"><p class="muted">Le note si scrivono da sole man mano che la conversazione va avanti: riepilogo, punti chiave e cose da fare individuate nelle frasi (per esempio «entro giovedì», «ti mando…»).</p></div>
+      </div>
+      <div class="row">
+        <button class="btn" id="btnCopy" type="button">Copia trascrizione e note</button>
+        <button class="btn" id="btnDownload" type="button">Scarica .md</button>
+        <button class="btn" id="btnClear" type="button">Azzera</button>
+      </div>
+      <p class="status" id="copyStatus"></p>
+    </section>
+  </div>
+
+  <section class="cols cols3" aria-label="Cosa fa Cicada">
+    <article class="card flat">
+      <h2>1 · Sottotitoli in diretta</h2>
+      <p>Cicada ascolta l'audio del computer — Zoom, Teams, Meet, YouTube, podcast — riconosce da solo la lingua
+      parlata e mostra i sottotitoli tradotti nella lingua del tuo sistema. Nessun bot entra nella riunione:
+      gli altri partecipanti non vedono niente.</p>
+    </article>
+    <article class="card flat">
+      <h2>2 · La tua voce tradotta</h2>
+      <p>Tieni premuto il tasto di conversazione (<span class="kbd">⌥ destro</span> su Mac,
+      <span class="kbd">Ctrl destro</span> su Windows), parli in italiano e lasci: l'altra persona sente la frase
+      nella sua lingua, attraverso un microfono virtuale. Con il servizio Ling può usare perfino una copia della tua voce.</p>
+    </article>
+    <article class="card flat">
+      <h2>3 · Note automatiche</h2>
+      <p>Mentre ascolta, Cicada scrive riepilogo, punti chiave, decisioni e cose da fare, con trascrizione bilingue
+      esportabile in Markdown, Word e sottotitoli SRT. È l'esempio del reel: «Haruto ha chiesto il listino entro
+      venerdì» diventa la nota «Inviare il listino entro giovedì».</p>
+    </article>
+  </section>
+
+  <section class="card" style="margin-top:18px" aria-label="Confronto">
+    <h2>Questa versione web e Cicada originale: cosa cambia</h2>
+    <p class="muted">La pagina che stai usando ricrea le tre funzioni nel browser, senza installare niente e senza chiavi.
+    Il limite vero è uno: un browser non può catturare l'audio di Zoom né farsi sentire dentro la chiamata come microfono
+    virtuale. Per quello serve l'app originale, che è gratuita.</p>
+    <table>
+      <thead><tr><th></th><th>Questa pagina</th><th>Cicada originale</th></tr></thead>
+      <tbody>
+        <tr><td data-l="Funzione"><strong>Sottotitoli tradotti</strong></td>
+          <td data-l="Questa pagina">Dal microfono: conversazione faccia a faccia, o telefono vicino alla cassa del PC</td>
+          <td data-l="Cicada">Direttamente dall'audio del computer, qualsiasi app o video</td></tr>
+        <tr><td data-l="Funzione"><strong>Voce tradotta</strong></td>
+          <td data-l="Questa pagina">Letta ad alta voce dal dispositivo (faccia a faccia)</td>
+          <td data-l="Cicada">Inviata dentro la chiamata con microfono virtuale, anche con la tua voce clonata</td></tr>
+        <tr><td data-l="Funzione"><strong>Note e cose da fare</strong></td>
+          <td data-l="Questa pagina">Automatiche, da copiare o scaricare in Markdown</td>
+          <td data-l="Cicada">Automatiche con AI, esportabili in Markdown, Word e SRT</td></tr>
+        <tr><td data-l="Funzione"><strong>Costo e requisiti</strong></td>
+          <td data-l="Questa pagina">Gratis, nessuna chiave; riconoscimento vocale del browser (Chrome/Edge/Android)</td>
+          <td data-l="Cicada">App gratis e open source; su Windows, Linux e Android serve una chiave AI (Ling regala credito mensile)</td></tr>
+        <tr><td data-l="Funzione"><strong>Piattaforme</strong></td>
+          <td data-l="Questa pagina">Qualsiasi browser moderno</td>
+          <td data-l="Cicada">Mac, Windows, Linux, Android; iPhone/iPad in beta</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="cols" aria-label="Installare Cicada">
+    <article class="card flat">
+      <h2>Vuoi l'originale sul tuo PC Windows?</h2>
+      <div class="step"><span class="n">1</span><p>Scarica Cicada dal <a href="https://cicada.indaloop.app/en/" target="_blank" rel="noopener">sito ufficiale</a>
+      o dalle release su <a href="https://github.com/wquguru/cicada" target="_blank" rel="noopener">GitHub (wquguru/cicada)</a>. L'installer non è ancora firmato:
+      al primo avvio Windows chiede conferma, è normale per un progetto giovane.</p></div>
+      <div class="step"><span class="n">2</span><p>Crea una chiave AI gratuita del servizio Ling (Ant Group) e incollala nelle impostazioni di Cicada:
+      su Windows è obbligatoria, e il credito mensile gratuito copre secondo gli sviluppatori molte ore di riunioni.</p></div>
+      <div class="step"><span class="n">3</span><p>Per farti sentire tradotto in chiamata, Cicada usa un microfono virtuale (VB-CABLE su Windows):
+      lo installa guidandoti, poi in Zoom/Teams scegli quel microfono come ingresso.</p></div>
+      <div class="step"><span class="n">4</span><p>In chiamata tieni premuto <span class="kbd">Ctrl destro</span>, parla in italiano e lascia:
+      l'altro sente la traduzione. I sottotitoli e le note partono da soli.</p></div>
+    </article>
+    <article class="card flat">
+      <h2>E sul telefono Android?</h2>
+      <p>Esiste anche l'app Android (Android 10 o superiore), scaricabile come APK dalle release GitHub: serve la stessa
+      chiave AI. Sul telefono fa sottotitoli per video e dirette e l'interpretariato faccia a faccia — in pratica,
+      la stessa cosa che fa questa pagina, ma integrata con le altre app.</p>
+      <h3 style="margin-top:16px">Privacy, in breve</h3>
+      <p>In questa pagina la voce viene riconosciuta dal browser (su Chrome il riconoscimento passa dai server Google)
+      e il testo viene tradotto da servizi online gratuiti, oppure sul dispositivo se il tuo Chrome supporta la
+      traduzione integrata. Niente viene salvato: chiudi la pagina e la trascrizione sparisce, a meno che tu non la scarichi.
+      In Cicada su Mac con chip Apple il riconoscimento resta tutto sul computer.</p>
+      <p class="muted">Fonti: <a href="https://www.facebook.com/reel/1007801342391774/" target="_blank" rel="noopener">il reel di Tommaso Cerbolini</a> ·
+      <a href="https://github.com/wquguru/cicada" target="_blank" rel="noopener">repository GitHub di Cicada</a> ·
+      <a href="https://cicada.indaloop.app/en/" target="_blank" rel="noopener">sito ufficiale</a> ·
+      <a href="https://www.sebycostantino.it/news/cicada-traduttore-gratis-videochiamate/" target="_blank" rel="noopener">guida in italiano</a></p>
+    </article>
+  </section>
+
+  <footer>Prova pratica: apri questa pagina sul telefono, metti «L'altro parla: English», avvia l'ascolto continuo e fai partire
+  un video in inglese vicino al telefono. Poi tieni premuto il pulsante verde e rispondi in italiano.</footer>
+</main>
+
+<script>
+(function(){
+"use strict";
+var LANGS=[
+ ["it","Italiano","it-IT"],["en","English","en-US"],["ja","日本語","ja-JP"],["es","Español","es-ES"],
+ ["fr","Français","fr-FR"],["de","Deutsch","de-DE"],["pt","Português","pt-PT"],["zh-CN","中文","zh-CN"],
+ ["ko","한국어","ko-KR"],["ar","العربية","ar-SA"],["ru","Русский","ru-RU"],["nl","Nederlands","nl-NL"]
+];
+function $(id){return document.getElementById(id)}
+function langName(c){for(var i=0;i<LANGS.length;i++)if(LANGS[i][0]===c)return LANGS[i][1];return c}
+function speechCode(c){for(var i=0;i<LANGS.length;i++)if(LANGS[i][0]===c)return LANGS[i][2];return c}
+var selMe=$("langMe"),selOther=$("langOther");
+LANGS.forEach(function(l){
+  selMe.add(new Option(l[1],l[0])); selOther.add(new Option(l[1],l[0]));
+});
+selMe.value="it"; selOther.value="ja";
+function syncFaces(){
+  $("faceMeLang").textContent=langName(selMe.value);
+  $("faceOtherLang").textContent=langName(selOther.value);
+}
+selMe.onchange=selOther.onchange=syncFaces; syncFaces();
+$("swap").onclick=function(){var v=selMe.value;selMe.value=selOther.value;selOther.value=v;syncFaces()};
+
+/* ---------- support pills ---------- */
+var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+function pill(id,ok,label){var p=$(id);p.innerHTML='<span class="dot '+(ok?"on":"off")+'"></span> '+label}
+pill("pillMic",!!SR, SR?"Microfono: riconoscimento vocale attivo":"Microfono: non supportato da questo browser (usa Chrome/Edge, o scrivi le frasi)");
+pill("pillVoice",!!window.speechSynthesis, window.speechSynthesis?"Voce tradotta: sintesi vocale attiva":"Voce tradotta: non disponibile");
+var hasBuiltinTranslator = typeof window.Translator!=="undefined";
+pill("pillTrans",true, hasBuiltinTranslator?"Traduzione: sul dispositivo (Chrome) + online di riserva":"Traduzione: servizio online gratuito");
+
+/* ---------- translation cascade ---------- */
+var translatorCache={};
+function translateBuiltin(text,from,to){
+  if(!hasBuiltinTranslator) return Promise.reject(new Error("no builtin"));
+  var key=from+"|"+to;
+  var get = translatorCache[key] ? Promise.resolve(translatorCache[key])
+    : window.Translator.create({sourceLanguage:from,targetLanguage:to}).then(function(t){translatorCache[key]=t;return t});
+  return get.then(function(t){return t.translate(text)});
+}
+function translateGoogle(text,from,to){
+  var url="https://translate.googleapis.com/translate_a/single?client=gtx&sl="+encodeURIComponent(from)+
+    "&tl="+encodeURIComponent(to)+"&dt=t&q="+encodeURIComponent(text);
+  return fetch(url).then(function(r){if(!r.ok)throw new Error(r.status);return r.json()})
+    .then(function(d){var out="";(d[0]||[]).forEach(function(s){if(s&&s[0])out+=s[0]});if(!out)throw new Error("empty");return out});
+}
+function translateMyMemory(text,from,to){
+  var url="https://api.mymemory.translated.net/get?q="+encodeURIComponent(text)+
+    "&langpair="+encodeURIComponent(from+"|"+to);
+  return fetch(url).then(function(r){return r.json()}).then(function(d){
+    var t=d&&d.responseData&&d.responseData.translatedText;
+    if(!t||/MYMEMORY WARNING|INVALID|QUERY LENGTH/i.test(t))throw new Error("quota");
+    return t;
+  });
+}
+function translate(text,from,to){
+  if(from===to) return Promise.resolve(text);
+  return translateBuiltin(text,from,to)
+    .catch(function(){return translateGoogle(text,from,to)})
+    .catch(function(){return translateMyMemory(text,from,to)});
+}
+
+/* ---------- speech out ---------- */
+function speak(text,lang){
+  if(!window.speechSynthesis||!text)return;
+  window.speechSynthesis.cancel();
+  var u=new SpeechSynthesisUtterance(text);
+  u.lang=speechCode(lang);
+  var voices=window.speechSynthesis.getVoices()||[];
+  for(var i=0;i<voices.length;i++){if(voices[i].lang&&voices[i].lang.toLowerCase().indexOf(lang.split("-")[0])===0){u.voice=voices[i];break}}
+  window.speechSynthesis.speak(u);
+}
+if(window.speechSynthesis) window.speechSynthesis.getVoices();
+
+/* ---------- state, transcript, notes ---------- */
+var entries=[], startedAt=null, clockTimer=null;
+function fmtTime(d){return d.toLocaleTimeString("it-IT",{hour:"2-digit",minute:"2-digit",second:"2-digit"})}
+function startClock(){
+  if(startedAt)return; startedAt=Date.now();
+  clockTimer=setInterval(function(){
+    var s=Math.floor((Date.now()-startedAt)/1000);
+    $("clock").textContent=String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0");
+  },500);
+}
+function setCaption(orig,trans,hint){
+  $("capOrig").textContent=orig||"";
+  $("capTrans").textContent=trans||"";
+  $("capHint").textContent=hint||"";
+}
+function setStatus(msg,isErr){var s=$("status");s.textContent=msg;s.className="status"+(isErr?" err":"")}
+function addEntry(speaker,orig,trans,fromLang,toLang){
+  startClock();
+  var e={speaker:speaker,orig:orig,trans:trans,from:fromLang,to:toLang,time:new Date()};
+  entries.push(e);
+  var box=$("transcript");
+  var empty=box.querySelector(".empty"); if(empty)empty.remove();
+  var div=document.createElement("div");
+  div.className="entry "+speaker;
+  var who=speaker==="me"?"Tu ("+langName(fromLang)+")":"L'altro ("+langName(fromLang)+")";
+  div.innerHTML='<div class="meta"><span></span><span></span></div><div class="o"></div><div class="t"></div>';
+  div.children[0].children[0].textContent=who;
+  div.children[0].children[1].textContent=fmtTime(e.time);
+  div.children[1].textContent=orig;
+  div.children[2].textContent=trans;
+  var play=document.createElement("button");
+  play.type="button";play.className="play";play.textContent="▶ Ascolta la traduzione";
+  play.onclick=function(){speak(trans,toLang)};
+  div.appendChild(play);
+  box.appendChild(div);
+  box.scrollTop=box.scrollHeight;
+  renderNotes();
+  return e;
+}
+var TODO_RE=/(entro|da fare|ricord|invia|inviare|mando|mandami|manda|prepara|preparare|conferma|confermare|controlla|verifica|chiama|scrivi|send|by (monday|tuesday|wednesday|thursday|friday|saturday|sunday|tomorrow)|please|送って|お願い|までに)/i;
+function notesData(){
+  var todos=[],points=[];
+  entries.forEach(function(e){
+    var mine = e.from===selMe.value ? e.orig : e.trans; /* text in my language */
+    if(TODO_RE.test(e.orig)||TODO_RE.test(e.trans)) todos.push(mine);
+    if(mine.length>=45) points.push(mine);
+  });
+  return {todos:todos.slice(-8),points:points.slice(-5)};
+}
+function renderNotes(){
+  var n=notesData(), box=$("notes");
+  if(!entries.length){box.innerHTML='<p class="muted">Le note si scrivono da sole man mano che la conversazione va avanti.</p>';return}
+  var mins=startedAt?Math.max(1,Math.round((Date.now()-startedAt)/60000)):1;
+  var html="<h3>Riepilogo</h3><p>Conversazione "+langName(selMe.value)+" ⇄ "+langName(selOther.value)+
+    ": "+entries.length+" frasi in circa "+mins+" min.</p>";
+  html+="<h3>Punti chiave</h3>";
+  html+= n.points.length? "<ul>"+n.points.map(function(p){return "<li>"+esc(p)+"</li>"}).join("")+"</ul>"
+    : '<p class="muted">Ancora nessun punto lungo da evidenziare.</p>';
+  html+="<h3>Cose da fare</h3>";
+  html+= n.todos.length? "<ul>"+n.todos.map(function(p){return "<li>"+esc(p)+"</li>"}).join("")+"</ul>"
+    : '<p class="muted">Nessuna scadenza o richiesta individuata finora.</p>';
+  box.innerHTML=html;
+}
+function esc(s){return s.replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function exportText(){
+  var n=notesData(),lines=["# Note della riunione — "+new Date().toLocaleString("it-IT"),"",
+    "Lingue: "+langName(selMe.value)+" ⇄ "+langName(selOther.value),"","## Cose da fare"];
+  (n.todos.length?n.todos:["(nessuna individuata)"]).forEach(function(t){lines.push("- [ ] "+t)});
+  lines.push("","## Punti chiave");
+  (n.points.length?n.points:["(nessuno)"]).forEach(function(t){lines.push("- "+t)});
+  lines.push("","## Trascrizione bilingue");
+  entries.forEach(function(e){
+    lines.push("- ["+fmtTime(e.time)+"] "+(e.speaker==="me"?"Tu":"L'altro")+": "+e.orig);
+    lines.push("  → "+e.trans);
+  });
+  return lines.join("\n");
+}
+$("btnCopy").onclick=function(){
+  var txt=exportText();
+  function done(){$("copyStatus").textContent="Copiato: incollalo dove vuoi (note, email, WhatsApp)."}
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(done,function(){$("copyStatus").textContent="Copia non riuscita: usa Scarica .md."})}
+  else $("copyStatus").textContent="Copia non disponibile in questo browser: usa Scarica .md.";
+};
+$("btnDownload").onclick=function(){
+  var blob=new Blob([exportText()],{type:"text/markdown;charset=utf-8"});
+  var a=document.createElement("a");a.href=URL.createObjectURL(blob);
+  a.download="note-riunione.md";document.body.appendChild(a);a.click();a.remove();
+  setTimeout(function(){URL.revokeObjectURL(a.href)},2000);
+};
+$("btnClear").onclick=function(){
+  entries=[];startedAt=null;clearInterval(clockTimer);$("clock").textContent="00:00";
+  $("transcript").innerHTML='<div class="empty">Trascrizione azzerata. Parla, scrivi o avvia la demo per ricominciare.</div>';
+  setCaption("","I sottotitoli tradotti appariranno qui","");renderNotes();
+};
+
+/* tabs */
+function showTab(notes){
+  $("tabTr").setAttribute("aria-selected",String(!notes));
+  $("tabNotes").setAttribute("aria-selected",String(notes));
+  $("paneTr").hidden=notes; $("paneNotes").hidden=!notes;
+  if(notes)renderNotes();
+}
+$("tabTr").onclick=function(){showTab(false)};
+$("tabNotes").onclick=function(){showTab(true)};
+
+/* ---------- handle a finished sentence ---------- */
+function handleSentence(speaker,text,preTranslated){
+  text=(text||"").trim(); if(!text)return Promise.resolve();
+  var from=speaker==="me"?selMe.value:selOther.value;
+  var to=speaker==="me"?selOther.value:selMe.value;
+  setCaption(text,"Traduzione in corso…","");
+  var p=preTranslated?Promise.resolve(preTranslated):translate(text,from,to);
+  return p.then(function(trans){
+    setCaption(text,trans,"");
+    addEntry(speaker,text,trans,from,to);
+    var shouldSpeak=speaker==="me"?$("optSpeak").checked:$("optSpeakOther").checked;
+    if(shouldSpeak)speak(trans,to);
+    setStatus("Tradotto "+langName(from)+" → "+langName(to)+".");
+  }).catch(function(){
+    setCaption(text,text,"");
+    addEntry(speaker,text,"(traduzione non riuscita: controlla la connessione e riprova)",from,to);
+    setStatus("Traduzione non riuscita: il servizio gratuito potrebbe essere momentaneamente saturo. Riprova tra poco.",true);
+  });
+}
+
+/* ---------- recognition (push-to-talk + continuous) ---------- */
+var recog=null,activeSpeaker=null,continuous=false,finalText="";
+function setLive(speaker){
+  $("rec").className="rec"+(speaker?" live":"");
+  $("recLabel").textContent=speaker?(speaker==="me"?"Stai parlando tu…":"Sto ascoltando l'altro…"):"In attesa";
+  $("faceMe").className="face"+(speaker==="me"?" speaking":"");
+  $("faceOther").className="face other"+(speaker==="other"?" speaking":"");
+  $("btnMe").className=speaker==="me"?"active":"";
+  $("btnOther").className=speaker==="other"?"active":"";
+}
+function startListening(speaker){
+  if(!SR){setStatus("Questo browser non riconosce la voce: apri la pagina in Chrome o Edge, oppure scrivi le frasi nella casella qui sotto.",true);return}
+  if(recog)stopListening();
+  stopDemo();
+  activeSpeaker=speaker;finalText="";
+  recog=new SR();
+  recog.lang=speechCode(speaker==="me"?selMe.value:selOther.value);
+  recog.interimResults=true;
+  recog.continuous=continuous&&speaker==="other";
+  recog.onresult=function(ev){
+    var interim="";
+    for(var i=ev.resultIndex;i<ev.results.length;i++){
+      var r=ev.results[i];
+      if(r.isFinal){
+        var t=r[0].transcript.trim();
+        if(recog.continuous){handleSentence(speaker,t)}
+        else finalText=(finalText+" "+t).trim();
+      }else interim+=r[0].transcript;
+    }
+    var shown=(finalText+" "+interim).trim();
+    if(shown)setCaption(shown,"…","Sto ascoltando: lascia il pulsante quando hai finito.");
+  };
+  recog.onerror=function(ev){
+    if(ev.error==="not-allowed"||ev.error==="service-not-allowed")
+      setStatus("Microfono bloccato: consenti l'accesso al microfono per questa pagina e riprova.",true);
+    else if(ev.error!=="aborted"&&ev.error!=="no-speech")
+      setStatus("Riconoscimento vocale interrotto ("+ev.error+"). Riprova.",true);
+  };
+  recog.onend=function(){
+    var wasContinuous=continuous&&activeSpeaker==="other";
+    var sp=activeSpeaker,txt=finalText;
+    recog=null;
+    if(wasContinuous){setTimeout(function(){if(continuous)startListening("other")},350);return}
+    activeSpeaker=null;setLive(null);
+    if(txt)handleSentence(sp,txt);
+    else if(sp)setStatus("Non ho sentito niente: tieni premuto, parla vicino al microfono e poi lascia.");
+  };
+  try{recog.start();setLive(speaker);setStatus(speaker==="me"?"Parla ora in "+langName(selMe.value)+": lascia il pulsante per tradurre.":"Ascolto in "+langName(selOther.value)+"…")}
+  catch(e){recog=null;setStatus("Impossibile avviare il microfono: riprova.",true)}
+}
+function stopListening(){if(recog){try{recog.stop()}catch(e){}}}
+function bindHold(btn,speaker){
+  btn.addEventListener("pointerdown",function(ev){ev.preventDefault();btn.setPointerCapture&&ev.pointerId!==undefined&&btn.setPointerCapture(ev.pointerId);startListening(speaker)});
+  ["pointerup","pointercancel"].forEach(function(t){btn.addEventListener(t,function(){if(activeSpeaker===speaker&&!continuous)stopListening()})});
+  btn.addEventListener("contextmenu",function(ev){ev.preventDefault()});
+}
+bindHold($("btnMe"),"me");
+bindHold($("btnOther"),"other");
+if(!SR){$("btnMe").disabled=true;$("btnOther").disabled=true;$("btnContinuous").disabled=true}
+$("btnContinuous").onclick=function(){
+  continuous=!continuous;
+  this.setAttribute("aria-pressed",String(continuous));
+  this.textContent=continuous?"Ferma l'ascolto continuo":"Ascolto continuo dell'altro";
+  if(continuous)startListening("other");
+  else{activeSpeaker=null;stopListening();setLive(null);setStatus("Ascolto continuo fermato.")}
+};
+/* right Ctrl push-to-talk, like Cicada on Windows */
+var ctrlHeld=false;
+document.addEventListener("keydown",function(ev){
+  if(ev.code==="ControlRight"&&!ctrlHeld&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){
+    ctrlHeld=true;startListening("me");
+  }
+});
+document.addEventListener("keyup",function(ev){
+  if(ev.code==="ControlRight"&&ctrlHeld){ctrlHeld=false;if(activeSpeaker==="me")stopListening()}
+});
+
+/* ---------- typed sentences ---------- */
+$("btnTypeMe").onclick=function(){var t=$("typeText").value;if(t.trim()){handleSentence("me",t);$("typeText").value=""}};
+$("btnTypeOther").onclick=function(){var t=$("typeText").value;if(t.trim()){handleSentence("other",t);$("typeText").value=""}};
+
+/* ---------- demo: the reel's call ---------- */
+var DEMO=[
+ ["other","おはようございます。金曜日までに最新の価格表を送っていただけますか？","Buongiorno. Può inviarmi il listino prezzi aggiornato entro venerdì?"],
+ ["me","Certo, te lo mando entro giovedì, così hai un giorno di margine.","もちろん、木曜日までにお送りします。一日余裕があります。"],
+ ["other","ありがとうございます。納期についても確認できますか？","Grazie. Può confermarmi anche i tempi di consegna?"],
+ ["me","Confermo: consegna entro due settimane dalla firma dell'ordine.","確認します。注文書の署名から二週間以内に納品します。"],
+ ["other","完璧です。では木曜日に価格表をお待ちしています。","Perfetto. Allora aspetto il listino giovedì."]
+];
+var demoTimers=[];
+function stopDemo(){demoTimers.forEach(clearTimeout);demoTimers=[];$("btnDemo").textContent="▶ Demo: la chiamata del reel (IT ⇄ giapponese)"}
+$("btnDemo").onclick=function(){
+  if(demoTimers.length){stopDemo();setLive(null);setStatus("Demo fermata.");return}
+  selMe.value="it";selOther.value="ja";syncFaces();
+  this.textContent="■ Ferma la demo";
+  setStatus("Demo in corso: è la stessa chiamata del reel, Marco a Firenze e Haruto a Tokyo.");
+  DEMO.forEach(function(line,i){
+    demoTimers.push(setTimeout(function(){
+      setLive(line[0]);
+      setCaption(line[1],"…","");
+      demoTimers.push(setTimeout(function(){
+        handleSentence(line[0],line[1],line[2]).then(function(){
+          if(i===DEMO.length-1){stopDemo();setLive(null);
+            setStatus("Demo finita: apri «Note della riunione» per vedere riepilogo e cose da fare scritti da soli.");
+            showTab(true);}
+        });
+      },900));
+    },i*3400));
+  });
+};
+renderNotes();
+})();
+</script>
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+}
+</script>
+</body>
+</html>
